@@ -4,6 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Flaksyy - Android aur iPhone Web Apps</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#5b2be0">
+<link rel="apple-touch-icon" href="icon-192.png">
 <link rel="canonical" href="https://rohanji4400-lang.github.io/">
 <meta property="og:site_name" content="Flaksyy">
 <meta property="og:title" content="Flaksyy">
@@ -32,6 +35,8 @@ h2{font-size:20px;margin:22px 0 10px}
 .tile span{position:absolute;left:0;right:0;bottom:0;padding:18px 4px 6px;text-align:center;font-size:13px;color:#fff;background:linear-gradient(transparent,#000c)}
 [hidden]{display:none!important}
 nav a.on{background:#fff;color:#1b1464}
+#apkBtn{display:block;width:100%;margin-bottom:14px;padding:12px;border:0;border-radius:99px;font:inherit;background:#ffffff26;color:#fff;cursor:pointer}
+#apkBtn.on{background:#22c55e;color:#06260f}
 </style>
 </head>
 <body>
@@ -42,6 +47,7 @@ nav a.on{background:#fff;color:#1b1464}
 
 <section id="android">
   <h2>Android</h2>
+  <button type="button" id="apkBtn" role="switch"></button>
   <div class="grid"></div>
 </section>
 
@@ -64,6 +70,25 @@ $('q').oninput = e => {
   const q = e.target.value.trim().toLowerCase();
   document.querySelectorAll('.tile').forEach(t => t.hidden = !t.textContent.toLowerCase().includes(q));
 };
+let apkOn = true;
+try { apkOn = localStorage.getItem('apkOn') !== '0'; } catch {}
+function apkMode() {
+  $('apkBtn').textContent = apkOn ? 'APK download: ON' : 'APK download: OFF (web khulega)';
+  $('apkBtn').classList.toggle('on', apkOn);
+  $('apkBtn').setAttribute('aria-checked', apkOn);
+  document.querySelectorAll('.tile[data-apk]').forEach(a => {
+    if (apkOn) { a.href = a.dataset.apk; a.setAttribute('download', ''); }
+    else { a.href = a.dataset.web; a.removeAttribute('download'); }
+    const name = a.querySelector('span');
+    name.textContent = name.textContent.replace(' ⬇ APK', '') + (apkOn ? ' ⬇ APK' : '');
+  });
+}
+$('apkBtn').onclick = () => {
+  apkOn = !apkOn;
+  try { localStorage.setItem('apkOn', apkOn ? '1' : '0'); } catch {}
+  apkMode();
+};
+apkMode();
 fetch('data.json', { cache: 'no-store' }).then(r => r.json()).then(d => {
   $('title').textContent = d.title;
   $('logo').src = d.logo;
@@ -74,11 +99,15 @@ fetch('data.json', { cache: 'no-store' }).then(r => r.json()).then(d => {
     for (const p of d.projects.filter(p => p[id])) {
       const a = document.createElement('a'), img = new Image(), name = document.createElement('span');
       a.className = 'tile'; a.style.background = p.color;
-      if (/^https?:/i.test(p.url)) a.href = p.url;
+      const web = /^https?:/i.test(p.url) ? p.url : '';
+      const apk = id === 'android' && /^https?:/i.test(p.apk || '');
+      if (apk) { a.dataset.apk = p.apk; a.dataset.web = web; }
+      else if (web) a.href = web;
       img.src = p.icon || d.logo; img.alt = ''; name.textContent = p.name;
       a.append(img, name); grid.append(a);
     }
   }
+  apkMode();
 }).catch(() => $('title').textContent = 'data.json nahi mili');
 </script>
 </body>

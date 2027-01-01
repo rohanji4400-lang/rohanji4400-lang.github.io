@@ -114,6 +114,7 @@ function draw() {
     const box = document.createElement('div'); box.className = 'card';
     field(box, 'Project ka naam', 'text', p.name, v => p.name = v);
     field(box, 'Link (https://...)', 'url', p.url, v => p.url = v.trim());
+    field(box, 'Android APK ka link (khali chhodo to web khulega)', 'url', p.apk || '', v => p.apk = v.trim());
     const img = new Image(); img.src = p.icon || data.logo; img.alt = ''; box.append(img);
     field(box, 'Logo badlo', 'file', '', el => pick(el, u => { p.icon = u; img.src = u; })).accept = 'image/*';
     field(box, 'Tile ka rang', 'color', p.color, v => p.color = v);
@@ -128,6 +129,7 @@ $('add').onclick = () => { data.projects.push({ name: '', url: '', color: '#0e93
 
 $('save').onclick = async () => {
   if (data.projects.some(p => !p.name.trim() || !/^https?:\/\//i.test(p.url))) return say('Har project mein naam aur https:// wala link daalo.');
+  if (data.projects.some(p => p.apk && !/^https:\/\//i.test(p.apk))) return say('APK ka link https:// se shuru hona chahiye.');
   const bytes = new TextEncoder().encode(JSON.stringify(data, null, 1));
   if (bytes.length > 900000) return say('Logo bahut bhari ho gaye. Kuch chhote logo lagao.');
   let bin = ''; bytes.forEach(b => bin += String.fromCharCode(b));
