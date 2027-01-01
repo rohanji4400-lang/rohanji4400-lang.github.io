@@ -1,8 +1,26 @@
-[{
-      "relation": ["delegate_permission/common.handle_all_urls"],
-      "target": {
-        "namespace": "android_app",
-        "package_name": "io.github.rohanji4400_lang.twa",
-        "sha256_cert_fingerprints": ["72:ED:D1:00:93:19:8C:AF:C0:9D:9A:45:52:CE:8F:0B:9B:88:9C:6D:E3:26:BD:DB:7E:16:15:F3:50:A8:6B:2A"]
-      }
-    }]
+[
+ {
+  "relation": [
+   "delegate_permission/common.handle_all_urls"
+  ],
+  "target": {
+   "namespace": "android_app",
+   "package_name": "io.github.rohanji4400_lang.twa",
+   "sha256_cert_fingerprints": [
+    "72:ED:D1:00:93:19:8C:AF:C0:9D:9A:45:52:CE:8F:0B:9B:88:9C:6D:E3:26:BD:DB:7E:16:15:F3:50:A8:6B:2A"
+   ]
+  }
+ },
+ {
+  "relation": [
+   "delegate_permission/common.handle_all_urls"
+  ],
+  "target": {
+   "namespace": "android_app",
+   "package_name": "io.github.rohanji4400_lang.fileshare",
+   "sha256_cert_fingerprints": [
+    "3D:9F:F5:E0:BC:CA:7C:5D:58:BD:8D:0F:13:2C:9A:49:22:54:B1:BE:B7:51:70:F8:A9:00:C9:D0:BE:32:2F:B6"
+   ]
+  }
+ }
+]
