@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="hi-Latn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Admin Panel</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f4f5f7;color:#15171a;font:16px/1.4 system-ui,sans-serif}
+main{max-width:520px;margin:0 auto;padding:14px 14px 90px}
+.card{background:#fff;border:1px solid #e4e7ec;border-radius:14px;padding:14px;margin:12px 0}
+label{display:block;margin-top:10px;font-size:14px;color:#475467}
+input{width:100%;padding:11px;border:1px solid #d0d5dd;border-radius:10px;font:inherit;background:#fff;color:inherit}
+input[type=color]{height:44px;padding:4px}
+input[type=checkbox]{width:auto;margin-right:6px}
+img{width:56px;height:56px;object-fit:contain;display:block;margin:6px 0;border-radius:12px;background:#1b1464}
+button{padding:12px 14px;border:0;border-radius:10px;background:#1d64f2;color:#fff;font:600 16px system-ui;margin:10px 6px 0 0}
+button.alt{background:#eef2f6;color:#15171a}
+button.del{background:#fee4e2;color:#b42318}
+#bar{position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:1px solid #e4e7ec;padding:0 14px 12px;text-align:center}
+#msg{font-weight:600;min-height:22px}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<main>
+<h1>Admin Panel</h1>
+<div id="msg" role="status"></div>
+<div class="card" id="login">
+  <label>Repo (username/repo)<input id="repo" value="rohanji4400-lang/rohanji4400-lang.github.io" autocapitalize="off"></label>
+  <label>GitHub token (tumhari secret key)<input id="token" type="password" autocomplete="current-password"></label>
+  <label><input type="checkbox" id="keep">Is phone par yaad rakho</label>
+  <button id="enter">Login</button>
+</div>
+<div id="panel" hidden>
+  <div class="card">
+    <label>Website ka naam<input id="title"></label>
+    <label>Logo<img id="logoView" alt=""><input type="file" id="logoFile" accept="image/*"></label>
+    <label>Background upar ka rang<input type="color" id="bg1"></label>
+    <label>Background niche ka rang<input type="color" id="bg2"></label>
+  </div>
+  <div id="list"></div>
+  <button class="alt" id="add">+ Naya project</button>
+  <button class="alt" id="out">Logout</button>
+</div>
+</main>
+<div id="bar" hidden><button id="save">Save karo</button></div>
+<script>
+const $ = id => document.getElementById(id);
+const say = t => $('msg').textContent = t;
+let data, sha, token, repo;
+
+function api(options = {}) {
+  return fetch('https://api.github.com/repos/' + repo + '/contents/data.json', {
+    ...options, cache: 'no-store',
+    headers: { Authorization: 'Bearer ' + token, Accept: 'application/vnd.github+json' }
+  });
+}
+const store = {
+  get() { try { return JSON.parse(localStorage.getItem('radmin')); } catch { return null; } },
+  set(v) { try { v ? localStorage.setItem('radmin', JSON.stringify(v)) : localStorage.removeItem('radmin'); } catch {} }
+};
+
+async function login() {
+  repo = $('repo').value.trim(); token = $('token').value.trim();
+  if (!repo || !token) return say('Repo aur token dono daalo.');
+  say('Check ho raha hai...');
+  try {
+    const r = await api();
+    if (!r.ok) return say(r.status === 401 ? 'Token galat hai ya expire ho gaya.' : r.status === 404 ? 'Repo ya data.json nahi mili.' : 'GitHub error ' + r.status);
+    const j = await r.json(); sha = j.sha;
+    data = JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(j.content.replace(/\s/g, '')), c => c.charCodeAt(0))));
+  } catch { return say('Data load nahi hua. Internet check karo.'); }
+  store.set($('keep').checked ? { repo, token } : null);
+  $('login').hidden = true; $('panel').hidden = $('bar').hidden = false;
+  for (const k of ['title', 'bg1', 'bg2']) { $(k).value = data[k]; $(k).oninput = e => data[k] = e.target.value; }
+  $('logoView').src = data.logo;
+  draw(); say('');
+}
+
+function shrink(file) {
+  return new Promise((ok, fail) => {
+    const img = new Image(), url = URL.createObjectURL(file);
+    img.onload = () => {
+      const s = Math.min(1, 192 / Math.max(img.width, img.height)), c = document.createElement('canvas');
+      c.width = img.width * s; c.height = img.height * s;
+      c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+      URL.revokeObjectURL(url); ok(c.toDataURL('image/png'));
+    };
+    img.onerror = fail; img.src = url;
+  });
+}
+async function pick(input, done) {
+  if (!input.files[0]) return;
+  try { done(await shrink(input.files[0])); } catch { say('Ye photo nahi khuli. Dusri chuno.'); }
+}
+$('logoFile').onchange = e => pick(e.target, u => { data.logo = u; $('logoView').src = u; });
+
+function field(box, text, type, value, change) {
+  const label = document.createElement('label'), input = document.createElement('input');
+  input.type = type;
+  if (type === 'checkbox') { input.checked = value; label.append(input, text); input.onchange = () => change(input.checked); }
+  else { if (type !== 'file') input.value = value; label.append(text, input); input[type === 'file' ? 'onchange' : 'oninput'] = () => change(type === 'file' ? input : input.value); }
+  box.append(label);
+  return input;
+}
+function button(box, text, cls, click) {
+  const b = document.createElement('button'); b.textContent = text; b.className = cls; b.onclick = click; box.append(b);
+}
+function draw() {
+  $('list').textContent = '';
+  data.projects.forEach((p, i) => {
+    const box = document.createElement('div'); box.className = 'card';
+    field(box, 'Project ka naam', 'text', p.name, v => p.name = v);
+    field(box, 'Link (https://...)', 'url', p.url, v => p.url = v.trim());
+    const img = new Image(); img.src = p.icon || data.logo; img.alt = ''; box.append(img);
+    field(box, 'Logo badlo', 'file', '', el => pick(el, u => { p.icon = u; img.src = u; })).accept = 'image/*';
+    field(box, 'Tile ka rang', 'color', p.color, v => p.color = v);
+    field(box, 'Android mein dikhao', 'checkbox', p.android, v => p.android = v);
+    field(box, 'iPhone mein dikhao', 'checkbox', p.iphone, v => p.iphone = v);
+    if (i > 0) button(box, 'Upar le jao', 'alt', () => { data.projects.splice(i - 1, 0, ...data.projects.splice(i, 1)); draw(); });
+    button(box, 'Delete', 'del', () => { if (confirm('Ye project hata dein?')) { data.projects.splice(i, 1); draw(); } });
+    $('list').append(box);
+  });
+}
+$('add').onclick = () => { data.projects.push({ name: '', url: '', color: '#0e9384', icon: '', android: true, iphone: true }); draw(); };
+
+$('save').onclick = async () => {
+  if (data.projects.some(p => !p.name.trim() || !/^https?:\/\//i.test(p.url))) return say('Har project mein naam aur https:// wala link daalo.');
+  const bytes = new TextEncoder().encode(JSON.stringify(data, null, 1));
+  if (bytes.length > 900000) return say('Logo bahut bhari ho gaye. Kuch chhote logo lagao.');
+  let bin = ''; bytes.forEach(b => bin += String.fromCharCode(b));
+  $('save').disabled = true; say('Save ho raha hai...');
+  try {
+    const r = await api({ method: 'PUT', body: JSON.stringify({ message: 'Admin panel se update', content: btoa(bin), sha }) });
+    if (r.ok) { sha = (await r.json()).content.sha; say('Save ho gaya. Site par 1-2 minute mein dikhega.'); }
+    else say(r.status === 409 ? 'File kahin aur se badli hai. Page reload karo.' : r.status === 403 || r.status === 404 ? 'Token ko likhne ki permission nahi hai.' : 'Save nahi hua: error ' + r.status);
+  } catch { say('Save nahi hua. Internet check karo.'); }
+  $('save').disabled = false;
+};
+$('enter').onclick = login;
+$('out').onclick = () => { store.set(null); location.reload(); };
+const saved = store.get();
+if (saved) { $('repo').value = saved.repo; $('token').value = saved.token; $('keep').checked = true; login(); }
+</script>
+</body>
+</html>
